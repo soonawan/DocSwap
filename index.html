@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocSwap AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --card: #1a1a24;
+  --border: #2a2a3a;
+  --accent: #6ee7b7;
+  --accent2: #818cf8;
+  --warn: #fb923c;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --success: #34d399;
+  --error: #f87171;
+  --glow: rgba(110,231,183,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Background noise + grid ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(110,231,183,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110,231,183,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -40%;
+  left: -20%;
+  width: 60%;
+  height: 80%;
+  background: radial-gradient(ellipse, rgba(129,140,248,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Layout ── */
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+/* ── Header ── */
+header {
+  text-align: center;
+  margin-bottom: 64px;
+  animation: fadeDown 0.6s ease both;
+}
+
+.logo-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 0 24px var(--glow);
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tagline {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+
+/* ── Upload Grid ── */
+.upload-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.7s 0.1s ease both;
+}
+
+.drop-zone {
+  background: var(--card);
+  border: 1.5px dashed var(--border);
+  border-radius: 16px;
+  padding: 36px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.drop-zone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(110,231,183,0.06) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--accent);
+  background: #1e2230;
+  box-shadow: 0 0 32px var(--glow);
+}
+
+.drop-zone:hover::before, .drop-zone.dragover::before {
+  opacity: 1;
+}
+
+.drop-zone.has-file {
+  border-color: var(--success);
+  border-style: solid;
+}
+
+.drop-zone.has-file::before {
+  background: radial-gradient(circle at 50% 0%, rgba(52,211,153,0.06) 0%, transparent 70%);
+  opacity: 1;
+}
+
+.drop-icon {
+  font-size: 2.4rem;
+  margin-bottom: 14px;
+  display: block;
+  filter: grayscale(0.3);
+}
+
+.drop-label {
+  font-size: 0.78rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.drop-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.drop-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.file-name {
+  margin-top: 12px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--success);
+  background: rgba(52,211,153,0.1);
+  border: 1px solid rgba(52,211,153,0.2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+input[type="file"] { display: none; }
+
+/* ── Arrow connector ── */
+.arrow-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  color: var(--accent2);
+  filter: drop-shadow(0 0 8px var(--accent2));
+}
+
+/* ── Options Panel ── */
+.options-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.7s 0.2s ease both;
+}
+
+.options-header {
+  font-size: 0.72rem;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.toggle-item:hover {
+  border-color: var(--accent);
+  background: #1c2030;
+}
+
+.toggle-item input { display: none; }
+
+.toggle-pill {
+  width: 36px; height: 20px;
+  border-radius: 10px;
+  background: var(--border);
+  position: relative;
+  transition: background 0.25s;
+  flex-shrink: 0;
+}
+
+.toggle-pill::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.25s;
+}
+
+.toggle-item input:checked + .toggle-pill {
+  background: var(--accent);
+}
+
+.toggle-item input:checked + .toggle-pill::after {
+  transform: translateX(16px);
+}
+
+.toggle-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+/* ── Server URL config ── */
+.config-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 28px;
+  animation: fadeUp 0.7s 0.25s ease both;
+}
+
+.config-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  letter-spacing: 0.06em;
+}
+
+.config-input {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--accent);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.config-input:focus { border-color: var(--accent); }
+
+/* ── Process button ── */
+.btn-process {
+  display: block;
+  width: 100%;
+  padding: 18px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+  color: #0a0a0f;
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 4px 24px rgba(110,231,183,0.25);
+  animation: fadeUp 0.7s 0.3s ease both;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-process::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.btn-process:hover:not(:disabled)::before { opacity: 1; }
+.btn-process:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(110,231,183,0.35);
+}
+.btn-process:active:not(:disabled) { transform: translateY(0); }
+.btn-process:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── Progress ── */
+.progress-wrap {
+  display: none;
+  margin-top: 28px;
+  animation: fadeUp 0.4s ease both;
+}
+
+.progress-wrap.visible { display: block; }
+
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.progress-stage {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.progress-pct {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.progress-track {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 3px;
+  transition: width 0.4s ease;
+  width: 0%;
+  box-shadow: 0 0 12px rgba(110,231,183,0.5);
+}
+
+/* ── Result card ── */
+.result-card {
+  display: none;
+  margin-top: 32px;
+  background: var(--card);
+  border: 1px solid rgba(52,211,153,0.3);
+  border-radius: 16px;
+  padding: 28px;
+  animation: fadeUp 0.5s ease both;
+}
+
+.result-card.visible { display: block; }
+
+.result-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.result-icon {
+  width: 48px; height: 48px;
+  background: rgba(52,211,153,0.15);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.result-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.result-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.btn-download {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  background: rgba(52,211,153,0.12);
+  border: 1px solid rgba(52,211,153,0.3);
+  border-radius: 10px;
+  color: var(--success);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.btn-download:hover {
+  background: rgba(52,211,153,0.2);
+  border-color: var(--success);
+  transform: translateY(-1px);
+}
+
+/* ── Error card ── */
+.error-card {
+  display: none;
+  margin-top: 24px;
+  background: rgba(248,113,113,0.08);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-radius: 12px;
+  padding: 16px 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--error);
+  animation: fadeUp 0.4s ease both;
+}
+
+.error-card.visible { display: block; }
+
+/* ── Info strip ── */
+.info-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 48px;
+  animation: fadeUp 0.8s 0.4s ease both;
+}
+
+.info-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.info-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.info-text {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ── Animations ── */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .upload-grid { grid-template-columns: 1fr; }
+  .arrow-connector { transform: rotate(90deg); }
+  .options-grid { grid-template-columns: 1fr; }
+  .info-strip { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-line">
+      <div class="logo-icon">⚡</div>
+      <h1>DocSwap AI</h1>
+    </div>
+    <p class="tagline">Structure Lock · Text Injection · Format Preserve</p>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-grid">
+    <div>
+      <div class="drop-zone" id="zone-template" onclick="document.getElementById('file-template').click()">
+        <span class="drop-icon">📄</span>
+        <div class="drop-label">Template</div>
+        <div class="drop-title">Structured Document</div>
+        <div class="drop-sub">Your .docx with images,<br>tables &amp; equations intact</div>
+        <span class="file-name" id="name-template" style="display:none"></span>
+        <input type="file" id="file-template" accept=".docx">
+      </div>
+    </div>
+
+    <div>
+      <div class="drop-zone" id="zone-human" onclick="document.getElementById('file-human').click()">
+        <span class="drop-icon">✍️</span>
+        <div class="drop-label">Humanized Text</div>
+        <div class="drop-title">Rewritten Content</div>
+        <div class="drop-sub">Your .docx with the<br>natural, human-sounding prose</div>
+        <span class="file-name" id="name-human" style="display:none"></span>
+        <input type="file" id="file-human" accept=".docx">
+      </div>
+    </div>
+  </div>
+
+  <!-- Options -->
+  <div class="options-panel">
+    <div class="options-header">Injection Settings</div>
+    <div class="options-grid">
+      <label class="toggle-item">
+        <input type="checkbox" id="opt-captions" checked>
+        <span class="toggle-pill"></span>
+        <span class="toggle-text">Skip Captions</span>
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="opt-short" checked>
+        <span class="toggle-pill"></span>
+        <span class="toggle-text">Skip Short Paras</span>
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="opt-headings">
+        <span class="toggle-pill"></span>
+        <span class="toggle-text">Skip Headings</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Server config -->
+  <div class="config-row">
+    <span class="config-label">Backend URL</span>
+    <input class="config-input" id="server-url" type="text" value="http://localhost:8765">
+  </div>
+
+  <!-- Action button -->
+  <button class="btn-process" id="btn-process" disabled onclick="runProcess()">
+    ⚡ &nbsp; Inject & Generate DocSwap Output
+  </button>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="progress-labels">
+      <span class="progress-stage" id="progress-stage">Uploading files…</span>
+      <span class="progress-pct" id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-card" id="error-card"></div>
+
+  <!-- Result -->
+  <div class="result-card" id="result-card">
+    <div class="result-top">
+      <div class="result-icon">✅</div>
+      <div>
+        <div class="result-title">DocSwap Output Ready</div>
+        <div class="result-sub" id="result-sub">Processing complete</div>
+      </div>
+    </div>
+    <a class="btn-download" id="btn-download" href="#" download="DocSwap_Output.docx">
+      ⬇️ &nbsp; Download DocSwap_Output.docx
+    </a>
+  </div>
+
+  <!-- Info strip -->
+  <div class="info-strip">
+    <div class="info-item">
+      <div class="info-num">🔒</div>
+      <div class="info-text">Structure Lock — images, equations, OLE objects never touched</div>
+    </div>
+    <div class="info-item">
+      <div class="info-num">📊</div>
+      <div class="info-text">Tables supported — cell-level injection with nested table traversal</div>
+    </div>
+    <div class="info-item">
+      <div class="info-num">🎨</div>
+      <div class="info-text">Run-level formatting inherited from template's first run properties</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const state = { template: null, human: null, resultBlob: null };
+
+function setupZone(zoneId, inputId, nameId, stateKey) {
+  const zone  = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  const name  = document.getElementById(nameId);
+
+  input.addEventListener('change', () => {
+    const f = input.files[0];
+    if (f) pick(f, zone, name, stateKey);
+  });
+
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.endsWith('.docx')) pick(f, zone, name, stateKey);
+  });
+}
+
+function pick(file, zone, nameEl, key) {
+  state[key] = file;
+  zone.classList.add('has-file');
+  nameEl.textContent = file.name;
+  nameEl.style.display = 'inline-block';
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('btn-process').disabled = !(state.template && state.human);
+}
+
+setupZone('zone-template', 'file-template', 'name-template', 'template');
+setupZone('zone-human',    'file-human',    'name-human',    'human');
+
+function setProgress(pct, label) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent  = pct + '%';
+  document.getElementById('progress-stage').textContent = label;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-card');
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('visible');
+}
+
+async function runProcess() {
+  const btn = document.getElementById('btn-process');
+  btn.disabled = true;
+
+  // Reset UI
+  document.getElementById('error-card').classList.remove('visible');
+  document.getElementById('result-card').classList.remove('visible');
+  const pw = document.getElementById('progress-wrap');
+  pw.classList.add('visible');
+  setProgress(10, 'Uploading files…');
+
+  const server    = document.getElementById('server-url').value.trim();
+  const skipCaps  = document.getElementById('opt-captions').checked;
+  const skipShort = document.getElementById('opt-short').checked;
+  const skipHead  = document.getElementById('opt-headings').checked;
+
+  const url = `${server}/process?skip_captions=${skipCaps}&skip_short=${skipShort}&skip_headings=${skipHead}`;
+
+  const fd = new FormData();
+  fd.append('template',  state.template);
+  fd.append('humanized', state.human);
+
+  try {
+    setProgress(30, 'Mapping template structure…');
+
+    const resp = await fetch(url, { method: 'POST', body: fd });
+
+    setProgress(70, 'Injecting humanized prose…');
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+      throw new Error(err.detail || resp.statusText);
+    }
+
+    const blob = await resp.blob();
+    state.resultBlob = blob;
+
+    setProgress(100, 'Complete!');
+
+    // Build download link
+    const objUrl = URL.createObjectURL(blob);
+    const dlBtn  = document.getElementById('btn-download');
+    dlBtn.href   = objUrl;
+
+    document.getElementById('result-sub').textContent =
+      `Template: ${state.template.name} · Text: ${state.human.name}`;
+    document.getElementById('result-card').classList.add('visible');
+
+  } catch (err) {
+    showError(err.message);
+    pw.classList.remove('visible');
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
